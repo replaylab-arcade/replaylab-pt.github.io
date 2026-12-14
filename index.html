@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REPLAY LAB | Coleção #001 — Press Start</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --card: #151b26;
+      --border: #263145;
+      --blue: #2563eb;
+      --yellow: #facc15;
+      --green: #22c55e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 20px 16px 50px; max-width: 540px; margin: 0 auto; }
+    header { text-align: center; padding: 24px 0 28px; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+    .badge { display: inline-block; background: rgba(37,99,235,0.2); color: #60a5fa; border: 1px solid #2563eb; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: 1px; margin-bottom: 10px; }
+    h1 { font-size: 28px; letter-spacing: 2px; font-weight: 900; }
+    h1 span { color: var(--yellow); }
+    .tagline { color: var(--muted); font-size: 14px; margin-top: 6px; }
+    .section-title { font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--yellow); margin-bottom: 14px; font-weight: 800; }
+    .grid { display: grid; gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; transition: transform 0.15s; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .num { font-size: 12px; font-weight: 800; color: var(--yellow); background: rgba(250,204,21,0.12); padding: 3px 8px; border-radius: 6px; }
+    .year { font-size: 12px; color: var(--muted); }
+    .card h2 { font-size: 20px; margin-bottom: 6px; }
+    .card p { font-size: 13.5px; color: var(--muted); line-height: 1.45; margin-bottom: 16px; }
+    .btn-play { display: block; width: 100%; text-align: center; background: var(--green); color: #052e16; font-weight: 900; font-size: 15px; padding: 13px; border-radius: 10px; text-decoration: none; letter-spacing: 0.5px; }
+    .btn-play:active { transform: scale(0.98); }
+    .cta-box { margin-top: 32px; background: linear-gradient(135deg, #1e293b, #0f172a); border: 1px solid var(--blue); border-radius: 16px; padding: 20px; text-align: center; }
+    .cta-box h3 { font-size: 17px; margin-bottom: 6px; }
+    .cta-box p { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+    .btn-ig { display: inline-block; background: var(--blue); color: #fff; font-weight: 700; font-size: 14px; padding: 11px 20px; border-radius: 10px; text-decoration: none; }
+    footer { text-align: center; margin-top: 28px; font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="badge">COLEÇÃO #001 • NFC ARCADE</div>
+    <h1>REPLAY <span>LAB</span></h1>
+    <p class="tagline">Make Memories Tangible • Encosta e Joga</p>
+  </header>
+
+  <div class="section-title">🕹️ Escolhe o teu Jogo</div>
+
+  <div class="grid">
+    <!-- JOGO 01 -->
+    <div class="card" id="pacman">
+      <div class="card-header">
+        <span class="num">#01 ARCADE</span>
+        <span class="year">Clássico 1980</span>
+      </div>
+      <h2>Pac-Man</h2>
+      <p>Foge dos fantasmas no labirinto e bate o recorde numa partida rápida direto no telemóvel.</p>
+      <a class="btn-play" href="https://github.io" target="_blank">▶ JOGAR AGORA</a>
+    </div>
+
+    <!-- JOGO 02 -->
+    <div class="card" id="streetfighter">
+      <div class="card-header">
+        <span class="num">#02 LUTA</span>
+        <span class="year">Clássico 1991</span>
+      </div>
+      <h2>Street Fighter II</h2>
+      <p>Escolhe o Ryu ou o Ken e revive a nostalgia dos salões de jogos em segundos.</p>
+      <a class="btn-play" href="https://retrogames.cc" target="_blank">▶ JOGAR AGORA</a>
+    </div>
+
+    <!-- JOGO 03 -->
+    <div class="card" id="nfs">
+      <div class="card-header">
+        <span class="num">#03 CORRIDA</span>
+        <span class="year">Clássico 1994</span>
+      </div>
+      <h2>The Need for Speed</h2>
+      <p>Acelera nos clássicos de estrada antes de arrancar para casa. Pura adrenalina retro.</p>
+      <a class="btn-play" href="https://dos.zone" target="_blank">▶ JOGAR AGORA</a>
+    </div>
+
+    <!-- JOGO 04 -->
+    <div class="card" id="gta">
+      <div class="card-header">
+        <span class="num">#04 AÇÃO</span>
+        <span class="year">Clássico 1997</span>
+      </div>
+      <h2>Grand Theft Auto</h2>
+      <p>O clássico original visto de cima que deu origem à saga mais icónica dos videojogos.</p>
+      <a class="btn-play" href="https://dos.zone" target="_blank">▶ JOGAR AGORA</a>
+    </div>
+  </div>
+
+  <div class="cta-box">
+    <h3>Queres completar a tua coleção?</h3>
+    <p>Porta-chaves 3D personalizados com chip NFC embutido. Encomenda o teu pelo nosso Instagram!</p>
+    <a class="btn-ig" href="https://instagram.com" target="_blank">📲 Encomendar @replaylab.pt</a>
+  </div>
+
+  <footer>
+    © 2026 REPLAY LAB • Colecionáveis 3D &amp; Tecnologia NFC
+  </footer>
+
+</body>
+</html>

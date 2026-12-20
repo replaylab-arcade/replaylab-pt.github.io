@@ -10,6 +10,8 @@
     header { width: 100%; max-width: 440px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #263145; padding-bottom: 10px; }
     .brand { font-weight: 900; font-size: 17px; letter-spacing: 1px; }
     .brand span { color: #facc15; }
+    .right-head { display: flex; align-items: center; gap: 8px; }
+    .sound-btn { background: #151b26; border: 1px solid #263145; color: #f8fafc; padding: 5px 10px; border-radius: 8px; font-size: 15px; cursor: pointer; }
     .score-box { background: #151b26; border: 1px solid #263145; padding: 5px 14px; border-radius: 8px; font-weight: 800; color: #facc15; font-size: 16px; }
     .board-wrap { flex: 1; display: flex; align-items: center; justify-content: center; width: 100%; }
     canvas { background: #05070a; border: 2px solid #2563eb; border-radius: 12px; box-shadow: 0 0 25px rgba(37,99,235,0.3); width: min(92vw, 72dvh); height: min(92vw, 72dvh); }
@@ -21,7 +23,10 @@
 
   <header>
     <div class="brand">REPLAY <span>LAB</span> • #01</div>
-    <div class="score-box">PONTOS: <span id="score">0</span></div>
+    <div class="right-head">
+      <button class="sound-btn" id="soundBtn" onclick="toggleSound()">🔊</button>
+      <div class="score-box">PONTOS: <span id="score">0</span></div>
+    </div>
   </header>
 
   <div class="board-wrap">
@@ -36,7 +41,55 @@
     const ctx = canvas.getContext('2d');
     const T = 20;
 
-    // # = parede | . = pastilha | O = bola de poder
+    // Sintetizador Retro Web Audio API
+    let audioCtx = null;
+    let soundOn = true;
+    let wakaToggle = false;
+
+    function unlockAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function toggleSound() {
+      unlockAudio();
+      soundOn = !soundOn;
+      document.getElementById('soundBtn').innerText = soundOn ? '🔊' : '🔇';
+    }
+
+    function playTone(freqStart, freqEnd, duration, type = 'triangle', vol = 0.08) {
+      if (!soundOn || !audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freqStart, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(freqEnd, audioCtx.currentTime + duration);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function sfxWaka() {
+      wakaToggle = !wakaToggle;
+      if (wakaToggle) playTone(260, 480, 0.09, 'triangle', 0.07);
+      else playTone(480, 260, 0.09, 'triangle', 0.07);
+    }
+
+    function sfxPower() {
+      playTone(300, 900, 0.28, 'sine', 0.12);
+    }
+
+    function sfxEatGhost() {
+      playTone(400, 1200, 0.22, 'sawtooth', 0.1);
+    }
+
+    function sfxDie() {
+      playTone(500, 90, 0.55, 'sawtooth', 0.12);
+    }
+
     const layout = [
       "################",
       "#O............O#",
@@ -75,6 +128,7 @@
 
     let touchX = 0, touchY = 0;
     document.addEventListener('touchstart', e => {
+      unlockAudio();
       touchX = e.touches[0].clientX;
       touchY = e.touches[0].clientY;
     }, { passive: false });
@@ -102,9 +156,11 @@
         map[pac.y][pac.x] = 2;
         if (cell === 3) {
           score += 50;
-          powerTimer = 35; // ~7 segundos de poder
+          powerTimer = 35;
+          sfxPower();
         } else {
           score += 10;
+          sfxWaka();
         }
         document.getElementById('score').innerText = score;
         if (!map.some(r => r.includes(0) || r.includes(3))) init();
@@ -119,9 +175,11 @@
           if (powerTimer > 0) {
             score += 200;
             document.getElementById('score').innerText = score;
+            sfxEatGhost();
             g.x = g.sx;
             g.y = g.sy;
           } else {
+            sfxDie();
             init();
           }
         }

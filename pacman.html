@@ -2,30 +2,151 @@
 <html lang="pt-PT">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>REPLAY LAB | #01 Pac-Man</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>REPLAY LAB | #01 Pac-Man Arcade</title>
   <style>
-    body { background: #0b0e14; color: #f8fafc; font-family: 'Segoe UI', sans-serif; padding: 24px 16px; max-width: 480px; margin: 0 auto; text-align: center; }
-    .badge { display: inline-block; background: rgba(250,204,21,0.15); color: #facc15; border: 1px solid #facc15; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; margin-bottom: 12px; }
-    h1 { font-size: 26px; margin-bottom: 8px; }
-    p { color: #94a3b8; font-size: 14px; line-height: 1.5; margin-bottom: 24px; }
-    .btn-play { display: block; background: #22c55e; color: #052e16; font-weight: 900; font-size: 17px; padding: 16px; border-radius: 12px; text-decoration: none; margin-bottom: 28px; }
-    .locked { background: #151b26; border: 1px solid #263145; border-radius: 14px; padding: 16px; text-align: left; }
-    .locked h3 { font-size: 13px; color: #facc15; text-transform: uppercase; margin-bottom: 8px; }
-    .locked p { font-size: 13px; margin-bottom: 12px; }
-    .btn-ig { display: inline-block; background: #2563eb; color: #fff; font-weight: 700; font-size: 13px; padding: 10px 16px; border-radius: 8px; text-decoration: none; }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; font-family: 'Segoe UI', sans-serif; }
+    body { background: #0b0e14; color: #f8fafc; display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-height: 100dvh; padding: 12px; }
+    header { text-align: center; width: 100%; max-width: 360px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #263145; padding-bottom: 8px; }
+    .brand { font-weight: 900; font-size: 16px; letter-spacing: 1px; }
+    .brand span { color: #facc15; }
+    .score-box { background: #151b26; border: 1px solid #263145; padding: 4px 12px; border-radius: 8px; font-weight: 800; color: #facc15; font-size: 15px; }
+    canvas { background: #05070a; border: 2px solid #2563eb; border-radius: 10px; box-shadow: 0 0 20px rgba(37,99,235,0.25); margin: 8px 0; max-width: 100%; }
+    .dpad { display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(2, 54px); gap: 8px; justify-content: center; margin-bottom: 6px; }
+    .dpad button { background: #1e293b; color: #fff; border: 1px solid #334155; border-radius: 12px; font-size: 20px; font-weight: 900; touch-action: manipulation; }
+    .dpad button:active { background: #facc15; color: #0b0e14; transform: scale(0.95); }
+    .up { grid-column: 2; grid-row: 1; }
+    .left { grid-column: 1; grid-row: 2; }
+    .down { grid-column: 2; grid-row: 2; }
+    .right { grid-column: 3; grid-row: 2; }
+    .footer-link { font-size: 11px; color: #64748b; text-decoration: none; }
   </style>
 </head>
 <body>
-  <div class="badge">REPLAY LAB • EDIÇÃO #01 DESBLOQUEADA</div>
-  <h1>🟡 Pac-Man Arcade</h1>
-  <p>Desliza o dedo no ecrã para fugir dos fantasmas no labirinto e bater o recorde.</p>
-  <a class="btn-play" href="https://github.io" target="_blank">▶ INICIAR PARTIDA</a>
 
-  <div class="locked">
-    <h3>🔒 Outros Colecionáveis da Coleção #001</h3>
-    <p>Desbloqueia também o <strong>Super Mario</strong>, <strong>Tetris</strong> e <strong>Galaga</strong> com os outros porta-chaves NFC.</p>
-    <a class="btn-ig" href="https://instagram.com" target="_blank">Ver Coleção no @replaylab.pt</a>
+  <header>
+    <div class="brand">REPLAY <span>LAB</span> • #01</div>
+    <div class="score-box">PONTOS: <span id="score">0</span></div>
+  </header>
+
+  <canvas id="game" width="320" height="320"></canvas>
+
+  <div class="dpad">
+    <button class="up" onclick="setDir(0,-1)">▲</button>
+    <button class="left" onclick="setDir(-1,0)">◀</button>
+    <button class="down" onclick="setDir(0,1)">▼</button>
+    <button class="right" onclick="setDir(1,0)">▶</button>
   </div>
+
+  <a class="footer-link" href="https://instagram.com" target="_blank">Coleção #001 • @replaylab.pt</a>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const T = 20;
+    const baseMap = [,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+    ];
+
+    let map, pac, ghosts, score, mouth = 0;
+
+    function init() {
+      map = baseMap.map(r => [...r]);
+      pac = { x: 1, y: 1, dx: 1, dy: 0, ndx: 1, ndy: 0 };
+      ghosts = [
+        { x: 14, y: 1, dx: -1, dy: 0, color: '#ef4444' },
+        { x: 14, y: 14, dx: 0, dy: -1, color: '#38bdf8' },
+        { x: 1, y: 14, dx: 1, dy: 0, color: '#f472b6' }
+      ];
+      score = 0;
+      document.getElementById('score').innerText = score;
+    }
+
+    function setDir(dx, dy) { pac.ndx = dx; pac.ndy = dy; }
+
+    let touchX = 0, touchY = 0;
+    canvas.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; }, {passive:true});
+    canvas.addEventListener('touchend', e => {
+      const dx = e.changedTouches[0].clientX - touchX;
+      const dy = e.changedTouches[0].clientY - touchY;
+      if (Math.abs(dx) > Math.abs(dy)) setDir(dx > 0 ? 1 : -1, 0);
+      else setDir(0, dy > 0 ? 1 : -1);
+    }, {passive:true});
+
+    function canMove(x, y) { return map[y] && map[y][x] !== 1; }
+
+    function step() {
+      if (canMove(pac.x + pac.ndx, pac.y + pac.ndy)) { pac.dx = pac.ndx; pac.dy = pac.ndy; }
+      if (canMove(pac.x + pac.dx, pac.y + pac.dy)) { pac.x += pac.dx; pac.y += pac.dy; }
+
+      if (map[pac.y][pac.x] === 0) {
+        map[pac.y][pac.x] = 2;
+        score += 10;
+        document.getElementById('score').innerText = score;
+        if (!map.some(r => r.includes(0))) init();
+      }
+
+      ghosts.forEach(g => {
+        const dirs = [[1,0],[-1,0],[0,1],[0,-1]].filter(d => canMove(g.x + d[0], g.y + d[1]) && !(d[0] === -g.dx && d[1] === -g.dy));
+        const pick = dirs.length ? dirs[Math.floor(Math.random() * dirs.length)] : [-g.dx, -g.dy];
+        if (canMove(g.x + pick[0], g.y + pick[1])) { g.dx = pick[0]; g.dy = pick[1]; g.x += g.dx; g.y += g.dy; }
+        if (g.x === pac.x && g.y === pac.y) init();
+      });
+    }
+
+    function draw() {
+      ctx.fillStyle = '#05070a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 16; x++) {
+          if (map[y][x] === 1) {
+            ctx.fillStyle = '#1d4ed8';
+            ctx.fillRect(x*T+1, y*T+1, T-2, T-2);
+          } else if (map[y][x] === 0) {
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.arc(x*T + T/2, y*T + T/2, 2.5, 0, Math.PI*2);
+            ctx.fill();
+          }
+        }
+      }
+
+      mouth = (mouth + 1) % 2;
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      const ang = Math.atan2(pac.dy, pac.dx);
+      const open = mouth ? 0.25 * Math.PI : 0.04 * Math.PI;
+      ctx.arc(pac.x*T + T/2, pac.y*T + T/2, T/2 - 2, ang + open, ang + 2*Math.PI - open);
+      ctx.lineTo(pac.x*T + T/2, pac.y*T + T/2);
+      ctx.fill();
+
+      ghosts.forEach(g => {
+        ctx.fillStyle = g.color;
+        ctx.beginPath();
+        ctx.arc(g.x*T + T/2, g.y*T + T/2, T/2 - 2, Math.PI, 0);
+        ctx.lineTo(g.x*T + T - 2, g.y*T + T - 2);
+        ctx.lineTo(g.x*T + 2, g.y*T + T - 2);
+        ctx.fill();
+      });
+    }
+
+    init();
+    setInterval(() => { step(); draw(); }, 210);
+  </script>
 </body>
 </html>

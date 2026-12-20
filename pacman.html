@@ -6,19 +6,14 @@
   <title>REPLAY LAB | #01 Pac-Man Arcade</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; font-family: 'Segoe UI', sans-serif; }
-    body { background: #0b0e14; color: #f8fafc; display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-height: 100dvh; padding: 12px; }
-    header { text-align: center; width: 100%; max-width: 360px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #263145; padding-bottom: 8px; }
-    .brand { font-weight: 900; font-size: 16px; letter-spacing: 1px; }
+    html, body { background: #0b0e14; color: #f8fafc; height: 100dvh; overflow: hidden; touch-action: none; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 14px 12px; }
+    header { width: 100%; max-width: 440px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #263145; padding-bottom: 10px; }
+    .brand { font-weight: 900; font-size: 17px; letter-spacing: 1px; }
     .brand span { color: #facc15; }
-    .score-box { background: #151b26; border: 1px solid #263145; padding: 4px 12px; border-radius: 8px; font-weight: 800; color: #facc15; font-size: 15px; }
-    canvas { background: #05070a; border: 2px solid #2563eb; border-radius: 10px; box-shadow: 0 0 20px rgba(37,99,235,0.25); margin: 8px 0; max-width: 100%; }
-    .dpad { display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(2, 54px); gap: 8px; justify-content: center; margin-bottom: 6px; }
-    .dpad button { background: #1e293b; color: #fff; border: 1px solid #334155; border-radius: 12px; font-size: 20px; font-weight: 900; touch-action: manipulation; }
-    .dpad button:active { background: #facc15; color: #0b0e14; transform: scale(0.95); }
-    .up { grid-column: 2; grid-row: 1; }
-    .left { grid-column: 1; grid-row: 2; }
-    .down { grid-column: 2; grid-row: 2; }
-    .right { grid-column: 3; grid-row: 2; }
+    .score-box { background: #151b26; border: 1px solid #263145; padding: 5px 14px; border-radius: 8px; font-weight: 800; color: #facc15; font-size: 16px; }
+    .board-wrap { flex: 1; display: flex; align-items: center; justify-content: center; width: 100%; }
+    canvas { background: #05070a; border: 2px solid #2563eb; border-radius: 12px; box-shadow: 0 0 25px rgba(37,99,235,0.3); width: min(92vw, 72dvh); height: min(92vw, 72dvh); }
+    .hint { font-size: 12px; color: #94a3b8; text-align: center; }
     .footer-link { font-size: 11px; color: #64748b; text-decoration: none; }
   </style>
 </head>
@@ -29,15 +24,11 @@
     <div class="score-box">PONTOS: <span id="score">0</span></div>
   </header>
 
-  <canvas id="game" width="320" height="320"></canvas>
-
-  <div class="dpad">
-    <button class="up" onclick="setDir(0,-1)">▲</button>
-    <button class="left" onclick="setDir(-1,0)">◀</button>
-    <button class="down" onclick="setDir(0,1)">▼</button>
-    <button class="right" onclick="setDir(1,0)">▶</button>
+  <div class="board-wrap">
+    <canvas id="game" width="320" height="320"></canvas>
   </div>
 
+  <div class="hint">👆 Desliza o dedo em qualquer direção para mover</div>
   <a class="footer-link" href="https://instagram.com" target="_blank">Coleção #001 • @replaylab.pt</a>
 
   <script>
@@ -45,9 +36,10 @@
     const ctx = canvas.getContext('2d');
     const T = 20;
 
+    // # = parede | . = pastilha | O = bola de poder
     const layout = [
       "################",
-      "#..............#",
+      "#O............O#",
       "#.####.##.####.#",
       "#.#..........#.#",
       "#.#.##.##.##.#.#",
@@ -60,53 +52,79 @@
       "#......#.......#",
       "#.####.#.#####.#",
       "#.#..........#.#",
-      "#..............#",
+      "#O............O#",
       "################"
     ];
 
-    let map, pac, ghosts, score, mouth = 0;
+    let map, pac, ghosts, score, mouth = 0, powerTimer = 0;
 
     function init() {
-      map = layout.map(row => row.split('').map(c => c === '#' ? 1 : 0));
-      pac = { x: 1, y: 1, dx: 1, dy: 0, ndx: 1, ndy: 0 };
+      map = layout.map(row => row.split('').map(c => c === '#' ? 1 : (c === 'O' ? 3 : 0)));
+      pac = { x: 1, y: 2, dx: 1, dy: 0, ndx: 1, ndy: 0 };
       ghosts = [
-        { x: 14, y: 1, dx: -1, dy: 0, color: '#ef4444' },
-        { x: 14, y: 14, dx: 0, dy: -1, color: '#38bdf8' },
-        { x: 1, y: 14, dx: 1, dy: 0, color: '#f472b6' }
+        { x: 14, y: 2, sx: 14, sy: 2, dx: -1, dy: 0, color: '#ef4444' },
+        { x: 14, y: 13, sx: 14, sy: 13, dx: 0, dy: -1, color: '#38bdf8' },
+        { x: 1, y: 13, sx: 1, sy: 13, dx: 1, dy: 0, color: '#f472b6' }
       ];
       score = 0;
+      powerTimer = 0;
       document.getElementById('score').innerText = score;
     }
 
     function setDir(dx, dy) { pac.ndx = dx; pac.ndy = dy; }
 
     let touchX = 0, touchY = 0;
-    canvas.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; }, {passive:true});
-    canvas.addEventListener('touchend', e => {
+    document.addEventListener('touchstart', e => {
+      touchX = e.touches[0].clientX;
+      touchY = e.touches[0].clientY;
+    }, { passive: false });
+
+    document.addEventListener('touchmove', e => { e.preventDefault(); }, { passive: false });
+
+    document.addEventListener('touchend', e => {
       const dx = e.changedTouches[0].clientX - touchX;
       const dy = e.changedTouches[0].clientY - touchY;
+      if (Math.abs(dx) < 15 && Math.abs(dy) < 15) return;
       if (Math.abs(dx) > Math.abs(dy)) setDir(dx > 0 ? 1 : -1, 0);
       else setDir(0, dy > 0 ? 1 : -1);
-    }, {passive:true});
+    }, { passive: false });
 
     function canMove(x, y) { return map[y] && map[y][x] !== 1; }
 
     function step() {
+      if (powerTimer > 0) powerTimer--;
+
       if (canMove(pac.x + pac.ndx, pac.y + pac.ndy)) { pac.dx = pac.ndx; pac.dy = pac.ndy; }
       if (canMove(pac.x + pac.dx, pac.y + pac.dy)) { pac.x += pac.dx; pac.y += pac.dy; }
 
-      if (map[pac.y][pac.x] === 0) {
+      const cell = map[pac.y][pac.x];
+      if (cell === 0 || cell === 3) {
         map[pac.y][pac.x] = 2;
-        score += 10;
+        if (cell === 3) {
+          score += 50;
+          powerTimer = 35; // ~7 segundos de poder
+        } else {
+          score += 10;
+        }
         document.getElementById('score').innerText = score;
-        if (!map.some(r => r.includes(0))) init();
+        if (!map.some(r => r.includes(0) || r.includes(3))) init();
       }
 
       ghosts.forEach(g => {
         const dirs = [[1,0],[-1,0],[0,1],[0,-1]].filter(d => canMove(g.x + d[0], g.y + d[1]) && !(d[0] === -g.dx && d[1] === -g.dy));
         const pick = dirs.length ? dirs[Math.floor(Math.random() * dirs.length)] : [-g.dx, -g.dy];
         if (canMove(g.x + pick[0], g.y + pick[1])) { g.dx = pick[0]; g.dy = pick[1]; g.x += g.dx; g.y += g.dy; }
-        if (g.x === pac.x && g.y === pac.y) init();
+
+        if (g.x === pac.x && g.y === pac.y) {
+          if (powerTimer > 0) {
+            score += 200;
+            document.getElementById('score').innerText = score;
+            g.x = g.sx;
+            g.y = g.sy;
+          } else {
+            init();
+          }
+        }
       });
     }
 
@@ -124,6 +142,11 @@
             ctx.beginPath();
             ctx.arc(x*T + T/2, y*T + T/2, 2.5, 0, Math.PI*2);
             ctx.fill();
+          } else if (map[y][x] === 3) {
+            ctx.fillStyle = mouth ? '#ffffff' : '#facc15';
+            ctx.beginPath();
+            ctx.arc(x*T + T/2, y*T + T/2, 6, 0, Math.PI*2);
+            ctx.fill();
           }
         }
       }
@@ -138,7 +161,11 @@
       ctx.fill();
 
       ghosts.forEach(g => {
-        ctx.fillStyle = g.color;
+        if (powerTimer > 0) {
+          ctx.fillStyle = (powerTimer < 10 && mouth) ? '#ffffff' : '#2563eb';
+        } else {
+          ctx.fillStyle = g.color;
+        }
         ctx.beginPath();
         ctx.arc(g.x*T + T/2, g.y*T + T/2, T/2 - 2, Math.PI, 0);
         ctx.lineTo(g.x*T + T - 2, g.y*T + T - 2);
@@ -148,7 +175,7 @@
     }
 
     init();
-    setInterval(() => { step(); draw(); }, 210);
+    setInterval(() => { step(); draw(); }, 200);
   </script>
 </body>
 </html>
